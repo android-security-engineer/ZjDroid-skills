@@ -1,8 +1,12 @@
-# 类信息枚举（dump_class）
+---
+title: 📜 类信息枚举（dump_class）
+---
+
+# 📜 类信息枚举（dump_class）
 
 `dump_class` 列出**指定 DEX 中所有可加载的类名**。它不 dump 代码，只列名单——用于快速了解某个 DEX 里有哪些类，定位感兴趣的业务类。
 
-## 指令
+## 📡 指令
 
 ```bash
 adb shell am broadcast -a com.zjdroid.invoke \
@@ -10,7 +14,7 @@ adb shell am broadcast -a com.zjdroid.invoke \
   --es cmd '{"action":"dump_class","dexpath":"<DEX路径>"}'
 ```
 
-## 它解决什么问题
+## 🎯 它解决什么问题
 
 脱壳前，你拿到一堆 DEX 路径，但不知道哪个 DEX 里有你关心的业务逻辑。直接 `backsmali` 全部反编译太慢。`dump_class` 让你**先看类名清单**，快速定位：
 
@@ -18,7 +22,20 @@ adb shell am broadcast -a com.zjdroid.invoke \
 - 哪个 DEX 是壳代码（大量混淆类名）？
 - 这个 DEX 大概有多少类？
 
-## 实现原理
+`dump_class` 在整条脱壳工作流里的位置——它夹在 `dump_dexinfo`（拿到 DEX 清单）和 `backsmali`（反编译目标 DEX）之间，用类名清单做"精筛"：
+
+```mermaid
+flowchart LR
+    A["dump_dexinfo<br/>拿到 N 个 DEX 路径+mCookie"] --> B["dump_class(dexpath)<br/>逐个列类名"]
+    B --> C{"类名清单里有<br/>业务类？"}
+    C -->|"是 业务DEX"| D1["backsmali / dump_dexfile<br/>反编译这个 DEX"]
+    C -->|"全是混淆壳类"| D2["跳过，换下一个 DEX<br/>省下反编译时间"]
+    D1 --> E["jadx 看真实代码"]
+```
+
+没有这一步，你就得把每个 DEX 都 `backsmali` 一遍——对加固 App 动辄十几个 DEX，耗时极长。`dump_class` 让你**只反编译值得反编译的那个**。
+
+## ⚙️ 实现原理
 
 入口是 [`DexFileInfoCollecter.dumpLoadableClass`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/collecter/DexFileInfoCollecter.java#L122)：
 
@@ -59,7 +76,7 @@ flowchart LR
 `getClassNameList` 是 `DexFile` 类里的一个方法，只是对普通应用不可见（无公开文档）。但 ZjDroid 通过反射 `RefInvoke.invokeStaticMethod` 可以无视可见性直接调用它——反正目标进程里这个方法就在那里。这比自己解析 DEX 二进制结构简单得多，而且一定和 Dalvik 实际认知一致。
 :::
 
-## 一个值得注意的代码细节
+## 🔍 一个值得注意的代码细节
 
 阅读 [`CommandHandlerParser`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/request/CommandHandlerParser.java) 时，`dump_class` 分支有个细节：
 
@@ -79,7 +96,7 @@ flowchart LR
 README 里 `dump_mem` 的参数写的是 `start`/`length`，但代码里实际解析的 key 是 **`startaddr`**/`length`。以代码为准。详见 [命令参考](../reference/commands)。
 :::
 
-## 输出
+## 📤 输出
 
 logcat 会打印出该 DEX 包含的所有类名，例如：
 
@@ -92,7 +109,7 @@ Lcom/example/target/net/ApiClient;
 
 类名是 Dalvik 的内部描述符形式（`L` 开头、`;` 结尾、`/` 分隔包名）。
 
-## 小结
+## 📌 小结
 
 | 要点 | 说明 |
 |------|------|

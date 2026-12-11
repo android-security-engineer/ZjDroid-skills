@@ -122,6 +122,8 @@ flowchart LR
     F --> G[落盘 files/dexfile.dex]
 ```
 
+想看这条链路在真实加固 App 上"从启动到 jadx"每一步的时机与操作决策，见 [脱壳端到端实战时序](/architecture/unpacking-end-to-end)；想看原理拆解，见 [脱壳全链路原理](/architecture/unpacking-pipeline)。
+
 ## 🗺️ 分层与代码映射
 
 | 层 | 包 | 代表类 | 作用 |
@@ -131,7 +133,7 @@ flowchart LR
 | 采集层 | `collecter` | [DexFileInfoCollecter](/source/collecter/DexFileInfoCollecter) | DEX 信息、内存/堆 dump、Lua |
 | 反汇编层 | `smali` | [MemoryBackSmali](/source/smali/MemoryBackSmali) | 内存 DEX → smali → 重组 |
 | Hook 层 | `hook` | [XposeHookHelperImpl](/source/hook/XposeHookHelperImpl) | 对 Xposed hook API 的封装 |
-| 监控层 | `apimonitor` | [ApiMonitorHookManager](/source/apimonitor/ApiMonitorHookManager) | 20 类敏感 API 监控 |
+| 监控层 | `apimonitor` | [ApiMonitorHookManager](/source/apimonitor/ApiMonitorHookManager) | 17 类敏感 API 监控 |
 | 工具层 | `util` | [NativeFunction](/source/util/NativeFunction) | JNI 桥、反射、日志 |
 
 ## 📚 延伸阅读

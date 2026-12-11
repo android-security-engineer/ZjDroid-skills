@@ -1,6 +1,6 @@
 ---
 title: LiteralTools — 字面量解析工具
-order: 4
+order: 5
 ---
 
 # 🔢 LiteralTools

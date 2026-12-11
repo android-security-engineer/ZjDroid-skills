@@ -1,6 +1,6 @@
 ---
 title: WithRegister — 寄存器标记接口
-order: 9
+order: 10
 ---
 
 # 🔖 WithRegister

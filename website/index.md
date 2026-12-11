@@ -29,7 +29,7 @@ features:
     linkText: 查看原理 →
   - icon: 👁️
     title: 敏感 API 监控
-    details: 运行时 hook 短信、网络、定位、摄像头、录音等 17 类敏感 API，记录调用参数与返回值。
+    details: 运行时 hook 短信、网络、通讯录、摄像头、录音等 17 类敏感 API，记录调用参数与返回值。
     link: /features/api-monitor
     linkText: 查看原理 →
   - icon: 🧠
@@ -66,7 +66,17 @@ features:
 
 ## 📚 这是一个「教学型」文档站
 
-本站不满足于"怎么用"，更讲透"为什么这样设计、底层如何实现"。全站 **200+ 篇文档**，覆盖从入门到源码级细节：
+本站不满足于"怎么用"，更讲透"为什么这样设计、底层如何实现"。全站 **200+ 篇文档**，覆盖从入门到源码级细节。建议按下面这条学习路径循序渐进：
+
+```mermaid
+flowchart LR
+    A["🚀 入门<br/>intro/"] --> B["🛠️ 上手<br/>guide/"]
+    B --> C["⚙️ 功能原理<br/>features/"]
+    C --> D["🏛️ 架构专题<br/>architecture/"]
+    D --> E["🧬 源码精讲<br/>source/"]
+    E --> F["🔧 工具链原理<br/>internals/"]
+    A -.->|"随时查".-> R["📖 命令参考<br/>reference/"]
+```
 
 <div class="tip custom-block" style="padding-top: 8px">
 

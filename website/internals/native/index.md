@@ -28,7 +28,7 @@ flowchart TD
         LS["LuaState<br/>(Lua VM 代理)"]
     end
     subgraph "Native 层"
-        DVN["libdvmnative.so<br/>· dumpDexFileByCookie<br/>· dumpMemory<br/>· getHeaderItemPtr<br/>· getInlineOperation<br/>· getSyslinkSnapshot"]
+        DVN["libdvmnative.so<br/>· dumpDexFileByClass<br/>· dumpDexFileByCookie<br/>· dumpMemory<br/>· getHeaderItemPtr<br/>· getInlineOperation<br/>· getSyslinkSnapshot"]
         LJN["libluajava.so<br/>· lua_State 管理<br/>· JNI 回调 LuaJavaAPI"]
     end
     subgraph "Dalvik VM 内存"

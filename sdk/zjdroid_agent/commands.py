@@ -34,7 +34,9 @@ class DumpDex(Command):
 
 @dataclass
 class DumpMem(Command):
-    start: int = field(kw_only=True, default=0)
+    # 服务端 CommandHandlerParser 读取的 key 是 "startaddr"（不是 "start"），
+    # 且 org.json 的 getInt 只接受十进制（"0x1234" 会抛 JSONException）。
+    startaddr: int = field(kw_only=True, default=0)
     length: int = field(kw_only=True, default=0)
     action: str = 'dump_mem'
 

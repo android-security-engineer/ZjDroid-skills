@@ -19,7 +19,7 @@ order: 7
 `NativeHookCollecter` 负责**检测目标进程的 native hook 行为**：
 
 1. **`init()`**：在应用加载早期（native 代码执行前）通过 `NativeFunction.getSyslinkSnapshot()` 拍摄系统动态链接库函数地址快照（`initSysLinkInfo`）。
-2. **`parserNativeHookInfo()`**：在需要检测时再次获取当前快照，与初始快照逐个对比每个库的每个函数地址；若某函数地址发生变化，说明该函数被 hook（通常是 PLT/GOT hook 或 inline hook）。
+2. **`parserNativeHookInfo()`**：在需要检测时再次获取当前快照，与初始快照逐个对比每个库的每个函数地址；若某函数地址发生变化，说明该函数被 hook（即 **PLT/GOT hook**；inline hook 不改 GOT 地址，本方案测不出，见下方 warning）。
 
 ## 🔍 关键字段与方法
 
@@ -42,8 +42,10 @@ public void init() {
 }
 ```
 
-::: tip 时机至关重要
-`init()` 必须在目标应用的 native 代码（尤其是 `System.loadLibrary`）执行之前调用，否则快照已包含 hook 后的地址，比对将失去意义。通常在 `ModuleContext.initModuleContext` 阶段尽早调用。
+::: warning ⚠️ init() 从未被调用——整条 native hook 检测链路实际不工作
+设计上 `init()` 应在目标应用 native 代码（尤其 `System.loadLibrary`）执行之前拍摄初始快照，否则快照已含 hook 后地址、比对失去意义。但经全代码库检索，**`NativeHookCollecter.init()` 从未被任何地方调用**（`ReverseXposedModule.handleLoadPackage` 和 `ModuleContext.initModuleContext` 都没有调它）。
+
+后果：`initSysLinkInfo` 永远为 `null`，`parserNativeHookInfo()` 第一步即 `if (initSysLinkInfo == null) { Logger.log("the init syslink info == null"); return; }` 直接返回，不会执行任何比对。再加上 [NativeHookInfoHandler](/source/request/NativeHookInfoHandler) 本身也未在 [CommandHandlerParser](/source/request/CommandHandlerParser) 注册，这条 native hook 检测能力属于**双重未接线的死代码**——既无指令入口，也无初始快照。若要真正启用，需在 `handleLoadPackage` 早期补一行 `NativeHookCollecter.getInstance().init()`，并在 parser 注册对应 action。
 :::
 
 `initSysLinkInfo` 使用 `static` 修饰 + `null` 检查，保证全局只拍一次初始快照，不会因多次调用被覆盖。
@@ -116,19 +118,17 @@ for 每个库 in 当前快照:
 
 ```mermaid
 graph TD
-    A["ModuleContext / XposedMain"] -->|"init()"| B["NativeHookCollecter"]
+    A["ModuleContext / ReverseXposedModule<br/>❌ 实际未调用 init()"] -.->|"应调用但未接线的 init()"| B["NativeHookCollecter"]
     B -->|"getSyslinkSnapshot()"| C["NativeFunction"]
     C -->|"JNI"| D["libdvmnative.so"]
-    D -->|"读 PLT/GOT"| E["initSysLinkInfo 快照"]
-    F["CheckNativeHookCommandHandler"] -->|"parserNativeHookInfo()"| B
-    B -->|"getSyslinkSnapshot()"| C
-    C --> G["currentInfo 快照"]
-    B -->|"地址比对 → 输出"| H["Logger"]
+    D -->|"读 PLT/GOT"| E["initSysLinkInfo 快照<br/>（永远为 null）"]
+    F["NativeHookInfoHandler<br/>（未在 parser 注册）"] -->|"parserNativeHookInfo()"| B
+    B -->|"initSysLinkInfo==null → 直接 return"| R["Logger: 'the init syslink info == null'"]
 ```
 
 ## 📌 小结
 
-`NativeHookCollecter` 通过"快照比对"策略，以极简的 Java 代码实现了 native hook 检测，是 ZjDroid 对目标应用安全性分析的重要组成部分。关键点是初始快照的**采集时机**——必须早于任何可疑 native 代码加载。
+`NativeHookCollecter` 用"快照比对"策略，以极简 Java 代码勾勒了 native（GOT）hook 检测的完整思路。但需注意它是**未接线的死代码**：`init()` 从未被调用导致初始快照恒为 null，加之 `NativeHookInfoHandler` 未在 parser 注册，整条检测链路在当前 ZjDroid 中实际不会运行。它更像一份"留作二次开发启用"的设计草案——若要激活，需在 `handleLoadPackage` 早期补 `init()` 调用并在 `CommandHandlerParser` 注册 action。
 
 ::: tip 进一步阅读
 - [NativeFunction](/source/util/NativeFunction)：提供 `getSyslinkSnapshot()` JNI 桥，底层实现在 `libdvmnative.so` 中。

@@ -1,6 +1,6 @@
 ---
 title: LexerErrorInterface — 词法错误接口
-order: 3
+order: 4
 ---
 
 # 🚦 LexerErrorInterface

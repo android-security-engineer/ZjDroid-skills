@@ -9,7 +9,7 @@ order: 6
 
 | 属性 | 值 |
 |------|-----|
-| 源文件 | [`src/org/keplerproject/luajava/LuaInvocationHandler.java`](https://github.com/ZjDroid/ZjDroid/blob/master/src/org/keplerproject/luajava/LuaInvocationHandler.java) |
+| 源文件 | [`src/org/keplerproject/luajava/LuaInvocationHandler.java`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/org/keplerproject/luajava/LuaInvocationHandler.java) |
 | 包 | `org.keplerproject.luajava` |
 | 实现接口 | `java.lang.reflect.InvocationHandler` |
 | 核心字段 | `LuaObject obj`（被代理的 Lua Table） |

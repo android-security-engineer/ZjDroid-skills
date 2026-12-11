@@ -175,7 +175,7 @@ private static List<String> getDefaultBootClassPathForApi(int apiLevel) {
 
 ```mermaid
 flowchart TD
-    A["外部调用方<br/>(ZjDroidHookImpl)"] -->|"disassembleDexFile(mCookie, outDexName)"| B[MemoryBackSmali]
+    A["外部调用方<br/>(DexFileInfoCollecter)"] -->|"disassembleDexFile(mCookie, outDexName)"| B[MemoryBackSmali]
     B --> C["configOptions()<br/>构造 baksmaliOptions"]
     B --> D["NativeFunction.queryDexFileItemPointer(mCookie)<br/>获取 DEX 结构指针"]
     B --> E["new DexBackedDexFile(opcodes, pointer, reader)<br/>内存 DEX 对象"]

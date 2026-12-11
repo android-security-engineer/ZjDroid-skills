@@ -1,6 +1,6 @@
 ---
 title: main — smali 汇编主流程
-order: 1
+order: 2
 ---
 
 # 🚀 main

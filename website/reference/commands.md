@@ -1,3 +1,7 @@
+---
+title: 命令总览
+---
+
 # 命令总览
 
 ZjDroid 的所有指令都是一条 `com.zjdroid.invoke` 广播，区别只在 `cmd` 这个 JSON 里的 `action` 字段。
@@ -16,6 +20,28 @@ adb shell am broadcast \
 | `-a com.zjdroid.invoke` | 固定的广播 action |
 | `--ei target <PID>` | 目标进程 PID（整数） |
 | `--es cmd '<JSON>'` | 指令 JSON 字符串 |
+
+### 广播如何路由到目标进程
+
+`--ei target <PID>` 是整条指令能"指哪打哪"的关键。ZjDroid 在每个被注入的进程里都注册了同一个 `CommandBroadcastReceiver`，靠 PID 区分该不该响应：
+
+```mermaid
+flowchart LR
+    PC["分析者 PC<br/>am broadcast --ei target 12345"]
+    SYS["Android 系统<br/>广播 com.zjdroid.invoke"]
+    P1["进程 A PID=12200<br/>Receiver 收到"]
+    P2["进程 B PID=12345<br/>Receiver 收到"]
+    P3["进程 C PID=12400<br/>Receiver 收到"]
+    PC --> SYS
+    SYS --> P1
+    SYS --> P2
+    SYS --> P3
+    P1 -- "PID≠target 丢弃" --> DROP1["❌ 不响应"]
+    P3 -- "PID≠target 丢弃" --> DROP2["❌ 不响应"]
+    P2 -- "PID==target 命中" --> EXEC["✅ 解析 JSON<br/>分发到 CommandHandler"]
+```
+
+所以发指令前必须先 `adb shell pidof <包名>` 拿到当前 PID——进程重启后 PID 会变，旧指令就路由不到了。
 
 ## 指令速查表
 

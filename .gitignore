@@ -31,3 +31,4 @@ __pycache__/
 *.pyc
 sdk/zjdroid_agent.egg-info/
 sdk/build/
+.vitepress/cache/

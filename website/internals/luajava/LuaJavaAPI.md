@@ -9,7 +9,7 @@ order: 5
 
 | 属性 | 值 |
 |------|-----|
-| 源文件 | [`src/org/keplerproject/luajava/LuaJavaAPI.java`](https://github.com/ZjDroid/ZjDroid/blob/master/src/org/keplerproject/luajava/LuaJavaAPI.java) |
+| 源文件 | [`src/org/keplerproject/luajava/LuaJavaAPI.java`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/org/keplerproject/luajava/LuaJavaAPI.java) |
 | 包 | `org.keplerproject.luajava` |
 | 修饰符 | `public final class`，构造器私有（工具类） |
 | 调用方 | `libluajava.so` native 层（通过 JNI 直接调用） |

@@ -95,6 +95,22 @@ for (int i = 0; i < dexElements.length; i++) {
 
 对于 App 自身通过 ClassLoader 加载的主 DEX，直接通过反射逐层读取 `pathList → dexElements → dexFile → mCookie`。
 
+两条途径互补：途径 A 守在 native 入口"等"加固动态加载的 DEX，途径 B 主动"挖"已加载的主 DEX。`dump_dexinfo` 执行时合并两者，给出完整的 DEX 清单：
+
+```mermaid
+flowchart TD
+    DUMP["dump_dexinfo 执行"]
+    DUMP --> A["途径A：dynLoadedDexInfo<br/>hook 捕获的动态 DEX"]
+    DUMP --> B["途径B：反射 pathList.dexElements<br/>已加载的主 DEX"]
+    A --> A1["openDexFileNative afterHook<br/>args[0]=路径, getResult()=mCookie"]
+    B --> B1["逐层反射<br/>pathList→dexElements→dexFile→mCookie"]
+    A1 --> MERGE["合并去重"]
+    B1 --> MERGE
+    MERGE --> OUT["logcat: filepath + mCookie 清单"]
+    A1 -.->|"命中加固释放的真实 DEX<br/>（files/、dalvik-cache/）"| TAG1["脱壳关键"]
+    B1 -.->|"命中 base.apk 主 DEX<br/>（通常是壳）"| TAG2["参考对照"]
+```
+
 ::: info mCookie 的详细结构原理
 `mCookie` 背后的 Dalvik 内部数据结构解析，包括 `DexFile` C++ 类与 header_item 的关系，详见 [DEX 在内存中的结构与 mCookie 原理](/architecture/dex-in-memory)。
 :::

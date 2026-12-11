@@ -1,3 +1,7 @@
+---
+title: ApkProtect 特殊处理
+---
+
 # ApkProtect 特殊处理
 
 大部分加固方案，ZjDroid 用 `backsmali` 指令即可直接脱壳。但 **ApkProtect** 这一种加固有**防修改检测**，需要额外步骤才能破解。

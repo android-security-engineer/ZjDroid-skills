@@ -9,7 +9,7 @@ order: 9
 
 | 属性 | 值 |
 |------|-----|
-| 源文件 | [`src/org/keplerproject/luajava/Console.java`](https://github.com/ZjDroid/ZjDroid/blob/master/src/org/keplerproject/luajava/Console.java) |
+| 源文件 | [`src/org/keplerproject/luajava/Console.java`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/org/keplerproject/luajava/Console.java) |
 | 包 | `org.keplerproject.luajava` |
 | 入口 | `public static void main(String[] args)` |
 | 在 ZjDroid 中的状态 | 随 luajava 源码一起内嵌，但不被调用 |

@@ -135,6 +135,45 @@ public static class LabelCache {
 
 `LabelMethodItem` 重写了 `equals/hashCode`（基于 `codeAddress + labelPrefix`），保证同一位置同类型的标签全局只有一个对象，CatchMethodItem 和 InstructionMethodItem 都引用同一个实例。
 
+### MethodItem 双键排序：同一 codeAddress 内的输出顺序
+
+`compareTo` 先按 `codeAddress` 升序，地址相同再按 `getSortOrder()` 升序。baksmali 用精心设计的 sortOrder 数值，让同一地址的各类元素按"调试 → 标签 → 指令前寄存器信息 → 指令 → 指令后寄存器信息 → end-try 标签 → catch 指令"的固定顺序落盘：
+
+```
+   codeAddress  sortOrder   元素类型              smali 输出
+   ─────────────────────────────────────────────────────────────
+      0x0a        -4        BeginEpilogue         .epilogue begin
+      0x0a        -2        LineNumber            .line 42
+      0x0a        -1        StartLocal            .local v0, x:I
+      0x0a         0        LabelMethodItem       :goto_0
+      0x0a        99.9      PreInstrRegInfo       # v0=...
+      0x0a       100        InstructionMethodItem invoke-virtual v0, ...
+      0x0a       100.1      PostInstrRegInfo      # v0=...
+      0x0a       101        EndTryLabel           :try_end_0
+      0x0a       102        CatchMethodItem       .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+      0x0a       MAX_VALUE  BlankMethodItem       (空行)
+```
+
+各 sortOrder 取值（源码核对）：
+
+| sortOrder | 类 | 含义 |
+|-----------|----|------|
+| -4 | BeginEpilogue / EndPrologue | 方法序言/尾声 |
+| -3 | SetSourceFile | .source 设置 |
+| -2 | LineNumber | .line 行号 |
+| -1 | StartLocal / EndLocal / RestartLocal | .local/.end local 变量 |
+| 0 | LabelMethodItem | 普通跳转标签 |
+| 99.9 | PreInstructionRegisterInfo | 指令前寄存器快照 |
+| 100 | InstructionMethodItem | 真正的指令 |
+| 100.1 | PostInstructionRegisterInfo | 指令后寄存器快照 |
+| 101 | EndTryLabelMethodItem | try 块结束标签 |
+| 102 | CatchMethodItem | .catch 指令 |
+| MAX_VALUE | BlankMethodItem | 空行分隔 |
+
+::: tip 为什么用浮点 sortOrder 而非整数
+用 `double` 是为了让 `CommentedOutMethodItem` 能以 `原 sortOrder + 0.001` 紧贴在被注释指令之后、下一元素之前，无需重排整数位。这种"小数偏移"让注释副本精确插入而不破坏既有顺序。
+:::
+
 ---
 
 ## 🔗 关系
@@ -152,6 +191,14 @@ flowchart TD
     J --> K["StartLocalMethodItem<br/>/ LineNumberMethodItem<br/>/ ..."]
     MD --> L["LabelCache<br/>(intern 去重)"]
 ```
+
+---
+
+## 📐 MethodItem 排版机制
+
+本篇讲 MethodDefinition 如何把方法体转成 MethodItem 列表。MethodItem 体系 22 个子类按 `getSortOrder()` 决定同一地址处的输出顺序——标签在前、指令在中、异常处理在后——详见专门篇：
+
+→ [MethodItem 体系：方法体指令排版](./method-item-system)
 
 ---
 

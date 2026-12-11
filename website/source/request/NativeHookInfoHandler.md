@@ -16,7 +16,11 @@ order: 10
 
 ## 🎯 职责
 
-`NativeHookInfoHandler` 是 ZjDroid 中唯一专注于 **native 层 Hook 检测**的 Handler。它委托 [NativeHookCollecter](/source/collecter/NativeHookCollecter) 解析目标进程的 native Hook 信息，帮助分析人员了解目标 App 是否存在 native Hook（如 Inline Hook、GOT Hook 等），以及 Hook 的具体位置和特征，这对于分析加固壳、安全 SDK 等使用 native Hook 的场景尤为重要。
+`NativeHookInfoHandler` 是 ZjDroid 中唯一专注于 **native 层 Hook 检测**的 Handler。它委托 [NativeHookCollecter](/source/collecter/NativeHookCollecter) 对比进程启动时的 GOT（syslink）快照与当前快照，检测各 `.so` 导入函数地址是否被改写——这正是 **GOT Hook** 的特征。地址发生变化的导入项即被判定为被 Hook，帮助分析人员了解目标 App 是否被注入了 native Hook（如检测加固壳/安全 SDK 是否 GOT Hook 了敏感 libc 函数）。
+
+::: warning 检测范围仅限 GOT Hook，测不出 Inline Hook
+此机制对比的是 GOT 表项地址，能发现 `xhook`/`PLT Hook` 类（改 GOT/PLT 表项指针）。但 **Inline Hook**（直接改函数体前几条指令为跳转）不会改变 GOT 地址，**本检测测不出来**。同理对 Java 层 Hook 也无感知。
+:::
 
 ## 🔍 关键字段与方法
 

@@ -173,7 +173,11 @@ export default withMermaid({
           text: '进阶',
           items: [
             { text: '工作流程总览', link: '/guide/workflow' },
-            { text: 'ApkProtect 特殊处理', link: '/guide/apkprotect' }
+            { text: '多 DEX 脱壳策略', link: '/guide/multi-dex-strategy' },
+            { text: '恶意 App 分析案例', link: '/guide/malware-analysis-walkthrough' },
+            { text: '日志排查实战', link: '/guide/log-troubleshooting' },
+            { text: 'ApkProtect 特殊处理', link: '/guide/apkprotect' },
+            { text: '常见问题与排错', link: '/guide/faq' }
           ]
         }
       ],
@@ -183,12 +187,17 @@ export default withMermaid({
           items: [
             { text: 'DEX 内存 Dump', link: '/features/dex-dump' },
             { text: '内存 BackSmali 脱壳', link: '/features/backsmali' },
+            { text: '端到端脱壳实战走查', link: '/features/unpacking-walkthrough' },
             { text: 'DEX 加载信息收集', link: '/features/dexinfo' },
             { text: '类信息枚举', link: '/features/dump-class' },
             { text: '内存区域 Dump', link: '/features/mem-dump' },
+            { text: '内存 Dump 进阶', link: '/features/mem-dump-advanced' },
             { text: 'Dalvik 堆 Dump', link: '/features/heap-dump' },
+            { text: 'hprof 实操分析', link: '/features/heap-dump-analysis' },
             { text: 'Lua 脚本注入', link: '/features/lua-invoke' },
-            { text: '敏感 API 监控', link: '/features/api-monitor' }
+            { text: '敏感 API 监控', link: '/features/api-monitor' },
+            { text: 'API 监控实战画像', link: '/features/api-monitor-case-study' },
+            { text: '功能选型对比', link: '/features/capability-selector' }
           ]
         }
       ],
@@ -213,7 +222,10 @@ export default withMermaid({
           text: '附录',
           items: [
             { text: 'API 监控清单', link: '/reference/api-hooks' },
-            { text: '目录结构', link: '/reference/structure' }
+            { text: '目录结构', link: '/reference/structure' },
+            { text: '日志格式规约', link: '/reference/log-format' },
+            { text: 'smali 语法速查', link: '/reference/smali-syntax-cheatsheet' },
+            { text: '加固方案对照表', link: '/reference/packer-comparison' }
           ]
         }
       ]

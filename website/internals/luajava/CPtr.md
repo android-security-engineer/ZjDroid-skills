@@ -9,7 +9,7 @@ order: 8
 
 | 属性 | 值 |
 |------|-----|
-| 源文件 | [`src/org/keplerproject/luajava/CPtr.java`](https://github.com/ZjDroid/ZjDroid/blob/master/src/org/keplerproject/luajava/CPtr.java) |
+| 源文件 | [`src/org/keplerproject/luajava/CPtr.java`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/org/keplerproject/luajava/CPtr.java) |
 | 包 | `org.keplerproject.luajava` |
 | 核心字段 | `private long peer`（64 位安全的指针值） |
 | 实例化方式 | 仅由 native 代码通过 JNI 创建（Java 侧无公开构造器） |

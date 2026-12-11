@@ -16,7 +16,7 @@ order: 0
 | **日志管理** | 通过 Logcat 输出双通道日志（脱壳日志 + API 行为日志），支持全局开关 |
 | **数据序列化** | 基于反射的通用 JSON 序列化器，无需注解即可序列化任意对象 |
 | **系统信息** | 反射读取隐藏系统 API，获取设备 API Level 等环境参数 |
-| **全局常量** | 集中管理输出目录等全局配置，避免魔法字符串 |
+| **全局常量** | 集中管理输出目录等全局配置（注：`Constant` 实为死代码，见各类页） |
 
 ## 🗂️ 类清单
 
@@ -27,7 +27,7 @@ order: 0
 | [Logger](/source/util/Logger) | Logcat 双通道日志，包名动态 TAG | ⭐⭐ | [查看](/source/util/Logger) |
 | [JsonWriter](/source/util/JsonWriter) | 基于反射的通用 JSON 序列化器 | ⭐⭐ | [查看](/source/util/JsonWriter) |
 | [Utility](/source/util/Utility) | 反射读取 `SystemProperties` 获取 API Level | ⭐ | [查看](/source/util/Utility) |
-| [Constant](/source/util/Constant) | 全局常量：输出目录名 `XAndReverseTool` | ⭐ | [查看](/source/util/Constant) |
+| [Constant](/source/util/Constant) | 死代码常量：`FILESAVEPATH="XAndReverseTool"`（无引用） | ⭐ | [查看](/source/util/Constant) |
 
 ## 🗺️ 包内关系图
 
@@ -70,7 +70,7 @@ flowchart TD
     JW --> CL
 
     UT --> MC["ModuleContext<br/>缓存 apiLevel"]
-    CT --> CL
+    CT["Constant<br/>死代码常量"] -.->|"❌ 无引用"| X["未被使用"]
 
     MC --> SM
     MC --> NF

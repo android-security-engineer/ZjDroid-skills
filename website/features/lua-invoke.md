@@ -1,8 +1,12 @@
-# Lua 脚本注入（invoke）
+---
+title: 🐾 Lua 脚本注入（invoke）
+---
+
+# 🐾 Lua 脚本注入（invoke）
 
 `invoke` 让你在**目标进程内动态运行 Lua 脚本**，而 Lua 脚本又能调用 Java 代码。这是 ZjDroid 最灵活的能力——相当于在运行中的 App 里开了一个"脚本后门"，可以调用任意已加载的 Java 方法。
 
-## 指令
+## 📡 指令
 
 ```bash
 adb shell am broadcast -a com.zjdroid.invoke \
@@ -12,7 +16,7 @@ adb shell am broadcast -a com.zjdroid.invoke \
 
 `filepath` 是**设备上** Lua 脚本的路径（需先把脚本 push 到设备）。
 
-## 它解决什么问题
+## 🎯 它解决什么问题
 
 逆向中常遇到这种困境：你通过反编译看懂了某个**解密函数** `Decryptor.decrypt(byte[])`，想把某段密文喂给它、拿到明文。但这个函数依赖 App 运行时环境（上下文、已初始化的字段、native so 等），**脱离 App 进程根本跑不起来**。
 
@@ -20,11 +24,11 @@ adb shell am broadcast -a com.zjdroid.invoke \
 
 `invoke` 给了一个优雅解法：**直接在目标进程内、在 App 的运行时环境里，调用这个现成的 Java 方法**。Lua 只是触发器，真正干活的是 App 自己的代码。
 
-## 实现原理
+## ⚙️ 实现原理
 
 核心类是 [`LuaScriptInvoker`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/collecter/LuaScriptInvoker.java)，基于 [luajava](http://www.keplerproject.org/luajava/)（Lua 与 Java 的绑定库）。
 
-### 1. 让目标进程能加载 luajava 的 native 库
+### 1️⃣ 让目标进程能加载 luajava 的 native 库
 
 luajava 需要一个 native 库 `libluajava.so`。但这个 so 装在 ZjDroid 自己的私有目录，目标进程默认找不到。ZjDroid 的解决办法是 hook `BaseDexClassLoader.findLibrary`：
 
@@ -52,7 +56,7 @@ public void start() {
 同样的手法也用在 `libdvmnative.so` 上（见 [DexFileInfoCollecter](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/collecter/DexFileInfoCollecter.java#L89)）。
 :::
 
-### 2. 创建 Lua 状态机并注册回调
+### 2️⃣ 创建 Lua 状态机并注册回调
 
 收到 `invoke` 指令后，创建一个新的 Lua 解释器实例，并注册两个 Java 函数供 Lua 调用：
 
@@ -116,7 +120,7 @@ log("解密结果: " .. result:toString())
 这就是"用 Lua 触发 Java"的本质——脚本里写的还是 Java 类名和方法调用，只是由 Lua 解释器在目标进程内执行。
 :::
 
-### 3. 脚本类型
+### 3️⃣ 脚本类型
 
 [`InvokeScriptCommandHandler`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/request/InvokeScriptCommandHandler.java) 支持两种脚本类型：
 
@@ -129,7 +133,7 @@ public static enum ScriptType {
 
 不过 `CommandHandlerParser` 里 `invoke` 分支目前只构造 `FILETYPE`（文件路径），所以实际只能用 `filepath` 传文件。
 
-## 使用流程
+## 🛠️ 使用流程
 
 ```bash
 # 1. 编写 Lua 脚本 decrypt.lua（在 PC 上写好）
@@ -146,7 +150,7 @@ adb shell am broadcast -a com.zjdroid.invoke \
 adb shell logcat -s zjdroid-shell-<包名>
 ```
 
-## 典型场景
+## 💡 典型场景
 
 | 场景 | 脚本里做什么 |
 |------|-------------|
@@ -155,7 +159,7 @@ adb shell logcat -s zjdroid-shell-<包名>
 | 读取运行时状态 | 访问单例对象字段，`tostring` 打印成 JSON |
 | 主动构造数据 | new 一个对象，设置字段，传给目标方法 |
 
-## 小结
+## 📌 小结
 
 | 要点 | 说明 |
 |------|------|

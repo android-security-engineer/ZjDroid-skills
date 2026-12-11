@@ -80,13 +80,13 @@ public void onReceive(final Context arg0, Intent arg1) {
 
 ```bash
 # 查找目标进程 PID
-adb shell ps | grep com.target.app
+adb shell pidof com.target.app
 
-# 发送指令（以 dumpDex 为例）
+# 发送指令（以 dump_dexinfo 为例）
 adb shell am broadcast \
   -a com.zjdroid.invoke \
   --ei target <PID> \
-  --es cmd '{"action":"dumpDex"}'
+  --es cmd '{"action":"dump_dexinfo"}'
 ```
 
 ::: info cmd 字段格式

@@ -8,7 +8,7 @@ order: 1
 `libdvmnative.so` 是 ZjDroid 自研的核心 native 库，负责**在目标进程运行时直接读取 Dalvik VM 内存中的 DexFile 结构**，实现加固 App 运行时的 DEX dump。
 
 ::: info so 无源码，基于 native 方法签名推断
-以下所有分析均依据 `src/com/android/reverse/util/NativeFunction.java` 中声明的 native 方法签名推断，不涉及编造的 C 实现细节。
+以下所有分析均依据 [`NativeFunction.java`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/util/NativeFunction.java) 中声明的 native 方法签名推断，不涉及编造的 C 实现细节。
 :::
 
 ## 📋 Java 侧声明（NativeFunction.java）
@@ -87,7 +87,7 @@ classCount     // class_def 数量
 
 ### `getSyslinkSnapshot()`
 
-返回 `HashMap`，推断为目标进程当前的 **`/proc/self/maps` 解析结果**或 so 库的符号链接映射表（syslink = system link），用于定位各 so 加载地址、辅助内存分析。
+返回 `HashMap<String, HashMap<String, Integer>>`（外层 key=so 名，内层 key=符号名，value=地址），推断为各已加载 so 的 **GOT/syslink 表项地址快照**。供 [NativeHookCollecter](/source/collecter/NativeHookCollecter) 在两个时点拍快照对比：地址变化即判定该符号被 GOT hook。注：该检测链路当前为未接线死代码（`init()` 从未被调用），详见 [NativeHookCollecter 源码](/source/collecter/NativeHookCollecter)。
 
 ## 🔗 调用链
 

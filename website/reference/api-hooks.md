@@ -1,10 +1,14 @@
-# API 监控清单
+---
+title: 📋 API 监控清单
+---
+
+# 📋 API 监控清单
 
 ZjDroid 自动监控的 17 类敏感 API 完整清单。所有输出走 logcat tag `zjdroid-apimonitor-<包名>`。
 
 源码位于 [`src/com/android/reverse/apimonitor/`](https://github.com/android-security-engineer/ZjDroid-skills/tree/master/src/com/android/reverse/apimonitor)。
 
-## 17 类监控分类
+## 🗂️ 17 类监控分类
 
 ::: tip 为什么是 17 类不是 20 类
 `apimonitor` 目录下有 20 个 `.java` 文件，但其中 `AbstractBahaviorHookCallBack`（通用回调基类）、`ApiMonitorHook`（Hook 抽象基类）、`ApiMonitorHookManager`（监控管理器）是框架/管理类，不监控具体 API。真正 Hook 具体敏感 API 的类共 **17 个**，按域分四组如下。
@@ -21,7 +25,7 @@ mindmap
         getLine1Number
         listen
       ConnectivityManagerHook
-        getActiveNetworkInfo
+        setMobileDataEnabled
       NetWorkHook
         URL.openConnection
         AbstractHttpClient.execute
@@ -30,7 +34,7 @@ mindmap
         takePicture
         setPreviewCallback
       AudioRecordHook
-        AudioRecord init
+        startRecording
       MediaRecorderHook
         start / stop
     数据
@@ -54,7 +58,7 @@ mindmap
       NotificationManagerHook
         notify
       AlarmManagerHook
-        set
+        setImpl
 ```
 
 ## 1. 短信（SmsManagerHook）
@@ -110,7 +114,7 @@ mindmap
 
 | 监控方法 | 行为 |
 |---------|------|
-| `AudioRecord.<init>` | 录音（记录开始） |
+| `AudioRecord.startRecording` | 启动麦克风录音（记录开始） |
 
 ## 8. 录像（MediaRecorderHook）
 
@@ -119,36 +123,45 @@ mindmap
 | `MediaRecorder.start` | 开始录像/录音（记录保存路径） |
 | `MediaRecorder.stop` | 停止 |
 
-## 9. 进程创建（RuntimeHook / ProcessBuilderHook）
+## 9. 进程创建 - Runtime（RuntimeHook）
 
 | 监控方法 | 行为 |
 |---------|------|
 | `Runtime.exec` | 创建新进程（记录命令） |
-| `ProcessBuilder.start` | 创建新进程 |
 
-## 10. 广播注册（ContextImplHook）
+## 10. 进程创建 - ProcessBuilder（ProcessBuilderHook）
+
+| 监控方法 | 行为 |
+|---------|------|
+| `ProcessBuilder.start` | 创建新进程（记录命令数组，带 `CMD{i}:` 前缀） |
+
+## 11. 广播注册（ContextImplHook）
 
 | 监控方法 | 行为 |
 |---------|------|
 | `ContextImpl.registerReceiver` | 注册广播接收者（记录类名、IntentFilter actions） |
 
-## 11. 通知（NotificationManagerHook）
+## 12. 通知（NotificationManagerHook）
 
 | 监控方法 | 行为 |
 |---------|------|
 | `NotificationManager.notify` | 发通知 |
 
-## 12. 闹钟（AlarmManagerHook）
+## 13. 闹钟（AlarmManagerHook）
 
 | 监控方法 | 行为 |
 |---------|------|
-| `AlarmManager.set` 等 | 设置定时任务（记录触发时间、间隔、目标组件） |
+| `AlarmManager.setImpl` | 设置定时任务（内部实现方法，记录触发时间、间隔、目标 PendingIntent 的组件名/Action） |
 
-## 13. 网络连接管理（ConnectivityManagerHook）
+## 14. 网络连接管理（ConnectivityManagerHook）
 
-监控网络连接相关调用（如 `getActiveNetworkInfo` 等）。
+监控移动数据开关的越权修改：
 
-## 14. 包管理（PackageManagerHook）
+| 监控方法 | 行为 |
+|---------|------|
+| `ConnectivityManager.setMobileDataEnabled` | 私自开启/关闭移动数据（`@hide` API，记录布尔开关值） |
+
+## 15. 包管理（PackageManagerHook）
 
 | 监控方法 | 行为 |
 |---------|------|
@@ -157,19 +170,22 @@ mindmap
 | `ApplicationPackageManager.deletePackage` | 静默卸载 APK |
 | `ApplicationPackageManager.getInstalledPackages` | 查询已安装应用 |
 
-## 15. Activity 管理（ActivityManagerHook）
+## 16. 进程终止（ActivityManagerHook）
 
-监控 Activity 相关操作，包括 `killBackgroundProcesses`（记录被杀包名）等。
+监控 App 强制杀死其他进程的行为：
 
-## 16. ActivityThread（ActivityThreadHook）
+| 监控方法 | 行为 |
+|---------|------|
+| `ActivityManager.killBackgroundProcesses` | 杀后台进程（记录被杀包名） |
+| `ActivityManager.forceStopPackage` | 强制停止包（系统级权限，记录被杀包名） |
 
-监控 `ActivityThread` 内部的消息/接收者调度，记录 Receiver 信息。
+## 17. Receiver 调度（ActivityThreadHook）
 
-## 17. 系统启动钩子（ActivityManagerHook / 其它）
+| 监控方法 | 行为 |
+|---------|------|
+| `ActivityThread.handleReceiver` | App 接收广播时的内部调度（记录 Receiver 类名等） |
 
-监控 App 自身组件的启动调度。
-
-## 输出格式
+## 📤 输出格式
 
 每次命中，先由 `AbstractBahaviorHookCallBack` 自动打一行：
 
@@ -186,6 +202,6 @@ SMS DestNumber:10086
 SMS Content:验证码1234
 ```
 
-## 扩展监控
+## 🔧 扩展监控
 
 如果 17 类不够，你可以仿照现有 Hook 在 [`apimonitor`](https://github.com/android-security-engineer/ZjDroid-skills/tree/master/src/com/android/reverse/apimonitor) 下新增一个类，继承 `ApiMonitorHook`，实现 `startHook()`，并在 `ApiMonitorHookManager` 的构造函数和 `startMonitor()` 里注册即可。

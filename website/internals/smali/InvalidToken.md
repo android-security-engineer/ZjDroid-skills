@@ -1,6 +1,6 @@
 ---
 title: InvalidToken — 词法错误 token
-order: 8
+order: 9
 ---
 
 # 🔴 InvalidToken

@@ -57,6 +57,67 @@ struct DexOrJar {
 
 ZjDroid 通过反射获取 `mCookie` 后传入 `dumpDexFileByCookie`，native 层将其转回 `DexOrJar*`，再通过 `pRawDexFile->pDexFile` 找到完整的 `DexFile` 结构。
 
+### ZjDroid 实际如何捕获 mCookie（双路径）
+
+注意 ZjDroid **并非反射读取 `mCookie` 字段**，而是用 Xposed hook 在 `mCookie` 产生的那一刻直接截获。源码 [`DexFileInfoCollecter.java`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/collecter/DexFileInfoCollecter.java) 有两条捕获路径：
+
+```java
+// 路径①：hook openDexFileNative 的返回值（动态加载 DEX 时）
+Method m = RefInvoke.findMethodExact("dalvik.system.DexFile",
+    ClassLoader.getSystemClassLoader(), "openDexFileNative", ...);
+hookhelper.hookMethod(m, new MethodHookCallBack() {
+    public void afterHookedMethod(HookParam param) {
+        int mCookie = (Integer) param.getResult();   // ← 截返回值
+        if (mCookie != 0)
+            dynLoadedDexInfo.put(dexPath, new DexFileInfo(dexPath, mCookie));
+    }
+});
+
+// 路径②：hook defineClassNative 的第 3 个参数（类加载时）
+Method m2 = RefInvoke.findMethodExact("dalvik.system.DexFile",
+    ClassLoader.getSystemClassLoader(), "defineClassNative", ...);
+hookhelper.hookMethod(m2, new MethodHookCallBack() {
+    public void beforeHookedMethod(HookParam param) {
+        int mCookie = (Integer) param.args[2];        // ← 截第 3 参
+        setDefineClassLoader(mCookie, (ClassLoader) param.args[1]);
+    }
+});
+```
+
+路径①在 `DexFile.loadDex()` / `DexClassLoader` 加载 DEX 文件时触发，拿到"文件路径 → mCookie"映射；路径②在 `Class.forName` 触发类加载时触发，额外建立"mCookie → ClassLoader"映射，供后续按类名定位 DEX。两路合流后存入 `dynLoadedDexInfo` HashMap，等待 `dump_dexinfo` 指令读取。
+
+```
+            Android App 动态加载 DEX
+                     │
+        ┌────────────┴────────────┐
+        ▼                         ▼
+  loadDex("/sd/x.dex")        Class.forName("foo.Bar")
+        │                         │
+        ▼                         ▼
+ openDexFileNative()        defineClassNative(...,mCookie,...)
+   (Dalvik 内部)                       │
+        │                              ▼
+        │  返回 mCookie         args[2] = mCookie
+        │         │                       │
+        ▼         ▼                       ▼
+  ┌──────────────────────────────────────────┐
+  │  DexFileInfoCollecter.afterHookedMethod  │
+  │  截获 mCookie，存入 dynLoadedDexInfo      │
+  │  ┌─────────────────────────────────────┐ │
+  │  │ "dexPath" → DexFileInfo(mCookie)    │ │
+  │  │ mCookie  → ClassLoader              │ │
+  │  └─────────────────────────────────────┘ │
+  └──────────────────────────────────────────┘
+                     │
+        adb 广播 dump_dexinfo / backsmali
+                     ▼
+       NativeFunction.dumpDexFileByCookie(mCookie)
+                     │
+                     ▼
+            libdvmnative.so
+       (mCookie → DexOrJar* → DexFile*)
+```
+
 ## 3. DEX header_item 内存布局
 
 DEX 文件起始是 `header_item`（112 字节），定义了各区段在文件中的偏移量和大小。在内存中，这些偏移量需要加上 `baseAddr` 变为绝对地址：

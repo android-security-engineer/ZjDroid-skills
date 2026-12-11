@@ -20,8 +20,17 @@ def test_dump_dex_no_extra_fields():
     assert d == {"dexpath": "/y.dex", "action": "dump_dexfile"}
 
 def test_dump_mem_types():
-    d = parse(DumpMem(start=100, length=10))
-    assert isinstance(d["start"], int) and d["length"] == 10
+    # 服务端解析的 key 是 startaddr；旧的 start 会让服务端抛 JSONException。
+    d = parse(DumpMem(startaddr=100, length=10))
+    assert isinstance(d["startaddr"], int) and d["length"] == 10
+    assert "start" not in d
+
+
+def test_dump_mem_matches_server_contract():
+    # 与 CommandHandlerParser 中 PARAM_START_DUMP_MEMERY = "startaddr" 对齐
+    assert parse(DumpMem(startaddr=4096, length=64)) == {
+        "action": "dump_mem", "startaddr": 4096, "length": 64,
+    }
 
 def test_dump_heap_minimal():
     assert parse(DumpHeap()) == {"action": "dump_heap"}

@@ -1,6 +1,6 @@
 ---
 title: SemanticException — 语义错误异常
-order: 5
+order: 6
 ---
 
 # ⚠️ SemanticException

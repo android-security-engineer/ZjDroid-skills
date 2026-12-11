@@ -1,8 +1,12 @@
-# Dalvik 堆 Dump（dump_heap）
+---
+title: 🗂️ Dalvik 堆 Dump（dump_heap）
+---
+
+# 🗂️ Dalvik 堆 Dump（dump_heap）
 
 `dump_heap` 导出目标进程的 **Java 堆快照**（`.hprof` 文件），可在 PC 上用 MAT、Android Studio Profiler 分析，查看对象分配、引用关系、内存泄漏。
 
-## 指令
+## 📡 指令
 
 ```bash
 adb shell am broadcast -a com.zjdroid.invoke \
@@ -12,7 +16,7 @@ adb shell am broadcast -a com.zjdroid.invoke \
 
 无需任何参数，直接导出整个 Java 堆。
 
-## 它解决什么问题
+## 🎯 它解决什么问题
 
 动态分析中，光看代码和 API 调用不够，有时需要看**运行时的对象状态**：
 
@@ -22,9 +26,9 @@ adb shell am broadcast -a com.zjdroid.invoke \
 
 Java 堆快照（hprof）记录了某一时刻堆上所有对象及其引用图，是回答这些问题的标准工具。
 
-## 实现原理
+## ⚙️ 实现原理
 
-### 1. 指令处理
+### 1️⃣ 指令处理
 
 [`DumpHeapCommandHandler`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/request/DumpHeapCommandHandler.java)：
 
@@ -48,7 +52,7 @@ public class DumpHeapCommandHandler implements CommandHandler {
 
 文件名是 `<PID>.hprof`，例如 `12345.hprof`。
 
-### 2. HeapDump 实现
+### 2️⃣ HeapDump 实现
 
 [`HeapDump`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/collecter/HeapDump.java) 内部调用 Android 系统自带的 `Debug.dumpHprofData`：
 
@@ -79,11 +83,11 @@ flowchart LR
 ```
 
 
-### 3. 为什么要在目标进程内调
+### 3️⃣ 为什么要在目标进程内调
 
 `Debug.dumpHprofData` dump 的是**当前进程**的堆。ZjDroid 已注入目标进程，在目标进程内调用它，dump 出来的自然就是目标 App 的 Java 堆——这正是我们想要的，无需额外指定 PID。
 
-## 产物与使用
+## 📦 产物与使用
 
 文件路径通过 logcat 输出：
 
@@ -105,7 +109,13 @@ hprof-conv original.hprof converted.hprof
 ```
 :::
 
-## 小结
+## 🔬 拿到 hprof 之后怎么分析
+
+本篇只讲"怎么导出 hprof"。拿到文件后的**深度分析**——用 MAT 找内存泄漏、用 OQL 挖残留的密钥/token 明文、与 dump_mem 联动取证——见专门篇：
+
+→ [hprof 实操分析：用 MAT 找泄漏与敏感数据](./heap-dump-analysis)
+
+## 📌 小结
 
 | 要点 | 说明 |
 |------|------|

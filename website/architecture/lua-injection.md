@@ -121,6 +121,31 @@ public void invokeFileScript(String scriptFilePath) {
 
 ## Java↔Lua 互操作桥
 
+ZjDroid 注入的两个 Java 函数，本质上架起了 Lua 脚本与目标进程 Java 世界之间的双向桥梁——Lua 侧调用 `log()`/`tostring()`，Java 侧的 `execute()` 回调里又能反过来访问目标进程的任意 Java 对象：
+
+```mermaid
+flowchart LR
+    subgraph LUA["Lua 脚本侧"]
+        S["脚本调用 log(msg)<br/>或 tostring(obj)"]
+    end
+    subgraph BRIDGE["luajava 桥（JavaFunction）"]
+        F1["LogFunctionCallBack.execute"]
+        F2["ToStringFunctionCallBack.execute"]
+    end
+    subgraph JAVA["目标进程 Java 侧"]
+        L["Logger.log → logcat"]
+        J["JsonWriter.parserInstanceToJson<br/>反射序列化任意 Java 对象"]
+        OBJ["目标进程内的 Java 对象<br/>（App 单例、解密结果等）"]
+    end
+    S -->|"Lua 调用注册的全局函数"| F1
+    S --> F2
+    F1 -->|"L.getLuaObject().getString()"| L
+    F2 -->|"getParam(i).getObject()"| J
+    J -->|"反射读取字段"| OBJ
+    J --> L
+    L -->|"adb logcat"| PC["分析者 PC"]
+```
+
 ### ZjDroid 注入的两个 Java 函数
 
 ```java

@@ -12,7 +12,7 @@ order: 5
 | 源码路径 | [MemDump.java](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/collecter/MemDump.java) |
 | 类型 | 静态工具类 |
 | 所在包 | `com.android.reverse.collecter` |
-| 关键依赖 | `NativeFunction`（JNI 桥） |
+| 关键依赖 | [`NativeFunction`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/util/NativeFunction.java)（JNI 桥） |
 
 ## 🎯 职责
 

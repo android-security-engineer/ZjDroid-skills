@@ -5,7 +5,7 @@ order: 0
 
 # 🛡️ API 监控层（apimonitor 包）
 
-> `com.android.reverse.apimonitor` — ZjDroid 的**敏感行为感知中枢**，由 1 个管理器 + 2 个抽象基类 + 17 个具体 Hook 类构成，在模块加载时批量注册，对目标 App 的 20 类敏感 API 调用实施全面监控。
+> `com.android.reverse.apimonitor` — ZjDroid 的**敏感行为感知中枢**，由 1 个管理器 + 2 个抽象基类 + 17 个具体 Hook 类构成（共 20 个 `.java` 文件），在模块加载时批量注册，对目标 App 的 17 类敏感 API 调用实施全面监控。
 
 ## 📌 包整体职责
 
@@ -43,7 +43,7 @@ ApiMonitorHookManager.getInstance().startMonitor();
 | 类名 | 监控目标 | 文档 |
 |------|---------|------|
 | NetWorkHook | HTTP 请求（HttpURLConnection + Apache HttpClient），含响应状态码 | [查看文档](/source/apimonitor/NetWorkHook) |
-| ConnectivityManagerHook | 网络连接状态查询与变化监听 | [查看文档](/source/apimonitor/ConnectivityManagerHook) |
+| ConnectivityManagerHook | 移动数据开关越权修改（`setMobileDataEnabled`，`@hide` API）| [查看文档](/source/apimonitor/ConnectivityManagerHook) |
 
 ### 通讯录 / 数据存储（1 个）
 
@@ -76,8 +76,8 @@ ApiMonitorHookManager.getInstance().startMonitor();
 
 | 类名 | 监控目标 | 文档 |
 |------|---------|------|
-| ContextImplHook | `Context.getSystemService()` 系统服务获取 | [查看文档](/source/apimonitor/ContextImplHook) |
-| ActivityThreadHook | 主线程 Handler 消息、广播接收注册 | [查看文档](/source/apimonitor/ActivityThreadHook) |
+| ContextImplHook | 广播接收者动态注册（`registerReceiver`，记录类名与 IntentFilter actions）| [查看文档](/source/apimonitor/ContextImplHook) |
+| ActivityThreadHook | 主线程广播接收调度（`handleReceiver`，记录 Receiver 类名）| [查看文档](/source/apimonitor/ActivityThreadHook) |
 
 ### 通知 / 闹钟（2 个）
 
@@ -86,15 +86,15 @@ ApiMonitorHookManager.getInstance().startMonitor();
 | NotificationManagerHook | 通知发送（`notify()`）| [查看文档](/source/apimonitor/NotificationManagerHook) |
 | AlarmManagerHook | 闹钟 / 定时任务注册 | [查看文档](/source/apimonitor/AlarmManagerHook) |
 
-### 包管理 / Activity 管理（2 个）
+### 包管理 / 进程管理（2 个）
 
 | 类名 | 监控目标 | 文档 |
 |------|---------|------|
-| PackageManagerHook | 应用包信息查询（已安装列表等）| [查看文档](/source/apimonitor/PackageManagerHook) |
-| ActivityManagerHook | Activity / Service 管理操作 | [查看文档](/source/apimonitor/ActivityManagerHook) |
+| PackageManagerHook | 组件启停、静默安装/卸载、已安装应用枚举 | [查看文档](/source/apimonitor/PackageManagerHook) |
+| ActivityManagerHook | 强制杀后台进程 / 强制停止包（`killBackgroundProcesses` / `forceStopPackage`）| [查看文档](/source/apimonitor/ActivityManagerHook) |
 
-::: tip 文档说明
-上表中的 MediaRecorderHook、RuntimeHook、ProcessBuilderHook、ContextImplHook、NotificationManagerHook、AlarmManagerHook、ConnectivityManagerHook、PackageManagerHook、ActivityManagerHook、ActivityThreadHook 共 10 个类的详细文档由另一位同事负责编写，链接将在完成后生效。
+::: tip 17 个 Hook 类各有一篇源码精讲
+上表 17 个具体 Hook 类（SmsManagerHook … ActivityManagerHook）均有对应的源码文档，点击"查看文档"直达。3 个框架类（ApiMonitorHookManager / ApiMonitorHook / AbstractBahaviorHookCallBack）同样单独成篇。
 :::
 
 ## 🔗 整体架构关系图
@@ -115,13 +115,13 @@ graph TD
     MGR --> MED["MediaRecorderHook<br/>音视频录制"]
     MGR --> RUN["RuntimeHook<br/>Shell 命令执行"]
     MGR --> PRO["ProcessBuilderHook<br/>进程创建"]
-    MGR --> CTX["ContextImplHook<br/>系统服务获取"]
+    MGR --> CTX["ContextImplHook<br/>广播注册"]
     MGR --> ATH["ActivityThreadHook<br/>广播/主线程"]
     MGR --> NTF["NotificationManagerHook<br/>通知发送"]
     MGR --> ALM["AlarmManagerHook<br/>闹钟/定时"]
-    MGR --> CNT["ConnectivityManagerHook<br/>网络连接状态"]
-    MGR --> PKG["PackageManagerHook<br/>包信息查询"]
-    MGR --> ACT["ActivityManagerHook<br/>Activity 管理"]
+    MGR --> CNT["ConnectivityManagerHook<br/>移动数据开关"]
+    MGR --> PKG["PackageManagerHook<br/>组件启停/静默装卸"]
+    MGR --> ACT["ActivityManagerHook<br/>强制杀进程"]
 
     SMS --> CB
     TEL --> CB

@@ -9,7 +9,7 @@ order: 4
 
 | 属性 | 值 |
 |------|-----|
-| 源文件 | [`src/org/keplerproject/luajava/JavaFunction.java`](https://github.com/ZjDroid/ZjDroid/blob/master/src/org/keplerproject/luajava/JavaFunction.java) |
+| 源文件 | [`src/org/keplerproject/luajava/JavaFunction.java`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/org/keplerproject/luajava/JavaFunction.java) |
 | 包 | `org.keplerproject.luajava` |
 | 修饰符 | `public abstract class` |
 | 核心方法 | `abstract int execute() throws LuaException` |
@@ -78,7 +78,7 @@ return 0;
 ```
 
 ::: tip 扩展方式
-任何需要在 Lua 脚本中调用的 Java 能力，都可以通过继承 `JavaFunction` 并在 `initLuaContext` 中 `register` 来扩展。例如可以注册 `dumpDex`、`hookMethod` 等函数，让 Lua 脚本直接触发脱壳或 hook。
+任何需要在 Lua 脚本中调用的 Java 能力，都可以通过继承 `JavaFunction` 并在 `initLuaContext` 中 `register` 来扩展。例如可注册一个名为 `dump_dex`、`hook_method` 的自定义 Lua 函数（名字自定，非 ZjDroid 既有指令），让 Lua 脚本直接触发脱壳或 hook。
 :::
 
 ## 🔗 关系

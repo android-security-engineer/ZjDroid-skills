@@ -9,7 +9,7 @@ order: 1
 
 | 属性 | 值 |
 |------|-----|
-| 源文件 | [`src/org/keplerproject/luajava/LuaState.java`](https://github.com/ZjDroid/ZjDroid/blob/master/src/org/keplerproject/luajava/LuaState.java) |
+| 源文件 | [`src/org/keplerproject/luajava/LuaState.java`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/org/keplerproject/luajava/LuaState.java) |
 | 包 | `org.keplerproject.luajava` |
 | 父类 | `Object` |
 | 线程安全 | 方法均用 `synchronized` 保护 |
@@ -54,7 +54,54 @@ public void pushObjectValue(Object obj) throws LuaException
 
 这是 Java→Lua 类型映射的总入口，按 `null → nil`、`Boolean`、`Number`、`String`、`JavaFunction`、`LuaObject`、`byte[]`、其他对象（userdata）的顺序依次判断，确保 Java 值正确落地为 Lua 栈上的原生类型或 userdata。
 
-### 5. `toJavaObject` — Lua→Java 反向映射
+#### Lua 栈视角：一次 `pushObjectValue` 调用的栈演变
+
+```
+   Lua 栈                 Java 侧传入的对象
+   (栈顶在上)
+                          pushObjectValue("hello")   // String
+   ┌──────────┐           ┌─────────────┐
+   │ "hello"  │ ◄──────── │  String     │  → lua_pushstring
+   ├──────────┤           └─────────────┘
+   │  ...     │
+   └──────────┘
+
+                          pushObjectValue(myMap)     // 其他对象
+   ┌──────────┐           ┌─────────────┐
+   │ userdata │ ◄──────── │  HashMap    │  → pushJavaObject (包装为 userdata)
+   │  +ref=0x │           └─────────────┘     内部记 Java 引用 + 元表
+   ├──────────┤
+   │  ...     │
+   └──────────┘
+
+   Lua 脚本里: local m = myMap      -- 拿到的是 userdata
+              m:put("k","v")         -- 触发元表 __index → LuaJavaAPI.callObjectMethod
+```
+
+::: tip userdata 是 Java↔Lua 互操作的枢纽
+对 String/Number 等基本类型，luajava 走 Lua 原生压栈；对任意 Java 对象（Map、List、自定义类），luajava 把它包装成 Lua **userdata**（带一个引用句柄 + 预设元表），Lua 脚本对 userdata 的字段访问/方法调用都会经元表路由到 [`LuaJavaAPI`](/internals/luajava/LuaJavaAPI) 的反射调用，再由 `toJavaObject` 反向取回原对象。
+:::
+
+### 5. Lua 标准库加载
+
+构造 `LuaState` 后还需加载 Lua 5.1 标准库，脚本才能用 `print`/`string`/`table`/`math` 等：
+
+```java
+public synchronized void openLibs() {
+    _openBase(luaState);      // base: print, pairs, tostring ...
+    _openTable(luaState);     // table: insert, concat
+    _openIo(luaState);        // io: 读写文件
+    _openOs(luaState);        // os: time, date, exit
+    _openString(luaState);    // string: format, gsub
+    _openMath(luaState);      // math: floor, random
+    _openDebug(luaState);     // debug: getinfo
+    _openPackage(luaState);   // package: require 模块加载
+}
+```
+
+ZjDroid 在 `LuaScriptInvoker` 初始化 LuaState 后会调用 `openLibs()`，使注入的 Lua 脚本拥有完整标准库环境。
+
+### 6. `toJavaObject` — Lua→Java 反向映射
 
 ```java
 public synchronized Object toJavaObject(int idx) throws LuaException
@@ -62,7 +109,7 @@ public synchronized Object toJavaObject(int idx) throws LuaException
 
 从栈索引取值并转回 Java：boolean/string/number 直接转换，function/table 包装为 `LuaObject`，userdata 提取包装的 Java 对象。
 
-### 6. `LdoString` / `LdoFile` — 脚本执行入口
+### 7. `LdoString` / `LdoFile` — 脚本执行入口
 
 ```java
 public int LdoString(String str)   // 对应 luaL_dostring

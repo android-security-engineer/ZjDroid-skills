@@ -1,6 +1,6 @@
 ---
 title: OdexedInstructionException — odex 指令错误
-order: 7
+order: 8
 ---
 
 # 🚫 OdexedInstructionException

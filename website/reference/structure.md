@@ -1,3 +1,7 @@
+---
+title: 目录结构
+---
+
 # 目录结构
 
 ZjDroid 仓库的源码结构与各部分职责，方便你定位代码。
@@ -37,12 +41,13 @@ src/com/android/reverse/
 │   ├── ModuleContext.java             # 模块上下文（单例，管理初始化）
 │   ├── DexFileInfoCollecter.java      # DEX 信息收集（hook openDexFileNative）
 │   ├── DexFileInfo.java               # 单个 DEX 信息封装
-│   ├── MemoryBackSmali.java           # 内存 BackSmali 脱壳（baksmali 集成）
 │   ├── MemDump.java                   # 内存区域 dump
 │   ├── HeapDump.java                  # Java 堆 dump
+│   ├── NativeHookCollecter.java       # native hook 检测（syslink 快照对比）
 │   └── LuaScriptInvoker.java          # Lua 脚本执行
 │
 ├── smali/                      # DEX 反汇编/重组
+│   ├── MemoryBackSmali.java           # 内存 BackSmali 脱壳（baksmali 集成）
 │   ├── DexFileHeadersPointer.java     # DexFile 结构指针封装
 │   └── DexFileBuilder.java            # smali → dex 重组
 │

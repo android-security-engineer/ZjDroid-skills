@@ -21,6 +21,9 @@ android {
             java.srcDirs = ['../src']
             res.srcDirs = ['../res']
             assets.srcDirs = ['../assets']
+            // Eclipse 工程的 native 库放在 libs/armeabi/，AGP 默认只认 src/main/jniLibs。
+            // 指向 ../libs 后 armeabi/ 会被识别为 ABI 目录并打进 APK 的 lib/armeabi/。
+            jniLibs.srcDirs = ['../libs']
         }
     }
 

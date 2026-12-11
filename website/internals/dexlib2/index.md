@@ -55,3 +55,6 @@ ZjDroid 对 dexlib2 的改造主要集中在 **dexbacked/** 子包中的两个�
 - [NativeFunction —— 内存读取底层实现](/source/util/NativeFunction)
 - [MemoryBackSmali —— 脱壳后 Smali 还原](/source/smali/MemoryBackSmali)
 - [整体脱壳流水线](/architecture/unpacking-pipeline)
+- [immutable 包：不可变数据模型](./immutable-data-models) — 79 个不可变类，写/重组 DEX 的数据载体，含指令族命名规律与 of() 工厂模式
+- [dexbacked 包：按偏移读取的数据模型](./dexbacked-data-models) — 按偏移现读现解的轻量数据模型，与 immutable 实现同一接口可互换
+- [dexlib2 指令格式系统](./instruction-formats-system) — 20 能力接口 + 35 格式类的指令格式体系

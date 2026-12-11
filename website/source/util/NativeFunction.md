@@ -19,7 +19,7 @@ order: 1
 `NativeFunction` 承担三重职责：
 
 1. **Native 库加载**：通过静态块加载 `libdvmnative.so`，初始化 JNI 绑定；
-2. **Dalvik 内存访问接口**：声明 5 个 `native` 方法，直接操作 Dalvik 虚拟机内部数据结构；
+2. **Dalvik 内存访问接口**：声明 6 个 `native` 方法，直接操作 Dalvik 虚拟机内部数据结构；
 3. **MemoryReader 实现**：将 `dumpMemory()` 包装成 dexlib2 所需的 `readBytes(int offset, int length)` 接口，使 dexlib2 能够透明地从内存读取 DEX 数据。
 
 ::: tip 为何是核心
@@ -36,7 +36,7 @@ order: 1
 | `dumpMemory(int start, int length)` | `public static native` | 按地址和长度读取任意 Dalvik 内存段 |
 | `getHeaderItemPtr(int cookie, int version)` | `private static native` | 获取 DexFile 结构体各 section 地址 |
 | `getInlineOperation()` | `public static native` | 获取 Dalvik inline 方法替换表快照 |
-| `getSyslinkSnapshot()` | `public static native` | 获取系统动态链接库快照（用于 API 监控） |
+| `getSyslinkSnapshot()` | `public static native` | 获取系统动态链接库（GOT/syslink）快照（用于 native hook 检测） |
 | `readBytes(int offset, int length)` | `public`（接口实现） | 调用 `dumpMemory` 返回 byte 数组（供 dexlib2 使用） |
 | `queryDexFileItemPointer(int cookie)` | `public static` | 桥接方法：将 native 返回的结构指针转换为 dexlib2 对象 |
 
@@ -78,7 +78,7 @@ public static native HashMap getSyslinkSnapshot();
 | `dumpMemory` | 直接按起始地址+长度 `memcpy` 一段内存到 `ByteBuffer` |
 | `getHeaderItemPtr` | 解析 `DexFile` 结构体中的 `pHeader`、`pStringIds` 等指针字段，填充 `DexFileHeadersPointer` 对象 |
 | `getInlineOperation` | 读取 `gDvm.inlinedOperations` 数组，序列化为字符串 |
-| `getSyslinkSnapshot` | 遍历 `/proc/self/maps` 或 linker 内部列表，返回已加载 SO 的地址映射 |
+| `getSyslinkSnapshot` | 遍历 `/proc/self/maps` 或 linker 内部列表，返回各 SO 的导入符号（syslink）地址映射，供 [NativeHookCollecter](/source/collecter/NativeHookCollecter) 做 GOT hook 检测 |
 
 ### 3. MemoryReader 接口实现
 
@@ -94,14 +94,36 @@ public byte[] readBytes(int arg0, int arg1) {
 
 这是 `NativeFunction` 实现 dexlib2 `MemoryReader` 接口的关键方法：
 
-- `arg0` 为内存起始地址，`arg1` 为读取长度（均为相对于 DEX 基址的**偏移量**）；
-- `dumpMemory` 的 native 实现将对应内存块复制为 `ByteBuffer`；
+- `arg0` 是**绝对内存地址**（不是相对偏移）：dexlib2 的 `BaseDexBuffer` 调用时传的是 `baseAddr + offset`（见 `BaseDexBuffer.readSmallUint`：`reader.readBytes(this.baseAddr + offset, 4)`），其中 `baseAddr` 是 DEX 在内存中的基地址、`offset` 是区内偏移，两者相加就是绝对地址；
+- `dumpMemory` 的 native 实现按这个绝对地址 `memcpy` 一段内存到 `ByteBuffer`；
 - 设置 `ByteOrder.LITTLE_ENDIAN` 匹配 ARM 字节序；
 - 返回的 `byte[]` 供 dexlib2 解析 DEX 结构（string、type、method、field 等）。
 
 ::: info dexlib2 与 MemoryReader 的解耦
 dexlib2 的 `DexBackedDexFile` 通过 `MemoryReader` 接口访问 DEX 数据，而不是直接读文件。`NativeFunction` 实现该接口，让 dexlib2 在**不知道数据来源**的情况下完成解析——数据可以来自文件、也可以来自内存，完全透明。
 :::
+
+地址解析链路——dexlib2 用"区内偏移"思考，NativeFunction 用"绝对地址"执行，中间靠 `baseAddr` 桥接：
+
+```mermaid
+flowchart LR
+    subgraph DEXLIB["dexlib2（按偏移思考）"]
+        O["offset<br/>（stringIds/typeIds 区内偏移）"]
+        B["baseAddr<br/>（DEX 内存基地址）"]
+    end
+    SUM["baseAddr + offset<br/>= 绝对地址"]
+    NF["NativeFunction.readBytes(addr, len)"]
+    DM["dumpMemory(addr, len)<br/>[native]"]
+    MEM["memcpy 进程内存<br/>addr 处"]
+    O --> SUM
+    B --> SUM
+    SUM --> NF
+    NF --> DM
+    DM --> MEM
+    MEM --> RET["byte[] 返回给 dexlib2"]
+```
+
+这正是 `MemoryDexFileItemPointer` 里 `pStringIds/pTypeIds/...` 都是**绝对指针**、却要在 `DexBackedDexFile` 构造时减去 `baseAddr` 转成偏移（`stringStartOffset = pStringIds - baseAddr`）的原因：dexlib2 内部用偏移，调 `readBytes` 时再加回 `baseAddr` 还原成绝对地址交给 native 层。
 
 ### 4. 结构指针查询桥接
 

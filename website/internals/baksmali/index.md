@@ -147,3 +147,5 @@ classDiagram
 - [smali 汇编器概览](../smali/)
 - [dexlib2 工具链](/internals/dexlib2/)
 - [ZjDroid 脱壳流水线](/architecture/unpacking-pipeline)
+- [Adaptors 包：反汇编适配器架构](./adaptors-overview) — 顶层 17 + 子包 19 = 36 类反汇编适配器，分定义/排版/格式/值渲染/写出五组
+- [MethodItem 体系：方法体指令排版](./method-item-system) — 22 个 MethodItem 子类按 sortOrder 决定同一地址处的输出顺序

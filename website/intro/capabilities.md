@@ -1,3 +1,7 @@
+---
+title: 能力总览
+---
+
 # 能力总览
 
 ZjDroid 提供 8 项核心能力，全部通过同一种方式驱动：`adb` 发送 `com.zjdroid.invoke` 广播，附带一条 JSON 指令。
@@ -19,9 +23,9 @@ flowchart TD
     end
 
     subgraph PAS["被动：17 类敏感 API 监控"]
-        P1["短信 / 网络 / 定位"]
-        P2["通讯录 / 录音 / 拍照"]
-        P3["Clipboard / 传感器 ..."]
+        P1["短信 / 电话 / 网络"]
+        P2["通讯录 / 账号 / 摄像头 / 录音"]
+        P3["进程创建 / 通知 / 闹钟 / 包管理 ..."]
     end
 
     DRV --> ACT
@@ -42,7 +46,7 @@ flowchart TD
 | 内存区域 Dump | `dump_mem` | 导出任意内存地址范围的原始数据 | [查看](../features/mem-dump) |
 | Dalvik 堆 Dump | `dump_heap` | 导出 Java 堆快照（.hprof） | [查看](../features/heap-dump) |
 | Lua 脚本注入 | `invoke` | 在目标进程内运行 Lua，可调 Java | [查看](../features/lua-invoke) |
-| 敏感 API 监控 | （自动） | hook 短信/网络/定位等 17 类敏感 API | [查看](../features/api-monitor) |
+| 敏感 API 监控 | （自动） | hook 短信/网络/通讯录/摄像头等 17 类敏感 API | [查看](../features/api-monitor) |
 
 ## 典型使用链路
 

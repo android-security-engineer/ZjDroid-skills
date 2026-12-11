@@ -1,3 +1,7 @@
+---
+title: 内存 BackSmali 脱壳（backsmali）
+---
+
 # 内存 BackSmali 脱壳（backsmali）
 
 这是 ZjDroid **最核心的能力**：基于 Dalvik 内存指针，直接从进程内存中把 DEX 反编译成 smali，再重新组装成一个干净的可读 dex 文件。它能破解当时主流的加固方案。

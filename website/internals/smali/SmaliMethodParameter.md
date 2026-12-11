@@ -1,6 +1,6 @@
 ---
 title: SmaliMethodParameter — 方法参数封装
-order: 6
+order: 7
 ---
 
 # 📌 SmaliMethodParameter

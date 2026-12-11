@@ -89,7 +89,7 @@ flowchart TD
 :::
 
 ::: info 主线三：被动监控
-`ApiMonitorHookManager` 在模块加载时批量注册 20 个 Hook，运行时拦截敏感 API 调用并打日志。
+`ApiMonitorHookManager` 在模块加载时批量注册 17 个具体 Hook 类（覆盖短信/网络/通讯录/摄像头等 17 类敏感 API），运行时拦截调用并打日志。
 无需指令，自动生效，详见 [API 监控层](/source/apimonitor/)。
 :::
 

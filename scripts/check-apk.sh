@@ -26,6 +26,19 @@ ZIP_LST=$(unzip -l "$APK" 2>/dev/null)
 if echo "$ZIP_LST" | grep -q "AndroidManifest.xml"; then ok "含 AndroidManifest.xml"; else fail "缺 AndroidManifest.xml"; fi
 if echo "$ZIP_LST" | grep -q "classes.dex"; then ok "含 classes.dex"; else fail "缺 classes.dex"; fi
 
+# [3b/4] native 库必须打包进 lib/。
+# 历史事故: AGP 默认只扫 src/main/jniLibs，Eclipse 工程的 libs/armeabi/ 会被静默漏掉，
+# 装到设备后 System.loadLibrary 直接 UnsatisfiedLinkError。必须在 CI 拦住。
+NATIVE_MISSING=0
+for so in libdvmnative.so libluajava.so; do
+  if echo "$ZIP_LST" | grep -q "lib/.*/$so"; then
+    ok "含 native 库 $so"
+  else
+    fail "缺 native 库 $so（检查 app/build.gradle 的 jniLibs.srcDirs）"
+    NATIVE_MISSING=1
+  fi
+done
+
 # [4/4] xposedmodule 元数据（用 aapt 若有，否则降级跳过）
 if command -v aapt >/dev/null 2>&1; then
   if aapt dump xmltree "$APK" AndroidManifest.xml 2>/dev/null | grep -q "xposedmodule"; then

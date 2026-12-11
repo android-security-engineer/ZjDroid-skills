@@ -1,3 +1,7 @@
+---
+title: ZjDroid 是什么
+---
+
 # ZjDroid 是什么
 
 **ZjDroid** 是一个基于 [Xposed 框架](https://github.com/rovo89/Xposed)的 Android 应用**动态逆向分析工具**。
@@ -65,7 +69,7 @@ flowchart LR
 | [内存区域 Dump](../features/mem-dump) | 导出任意内存地址范围的数据 |
 | [Dalvik 堆 Dump](../features/heap-dump) | 导出 Java 堆快照（.hprof） |
 | [Lua 脚本注入](../features/lua-invoke) | 在目标进程内运行 Lua 调 Java |
-| [敏感 API 监控](../features/api-monitor) | 监控短信/网络/定位等敏感调用 |
+| [敏感 API 监控](../features/api-monitor) | 监控短信/网络/通讯录/摄像头等敏感调用 |
 
 ## 时代背景
 

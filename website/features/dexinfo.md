@@ -1,8 +1,12 @@
-# DEX 加载信息收集（dump_dexinfo）
+---
+title: 🔍 DEX 加载信息收集（dump_dexinfo）
+---
+
+# 🔍 DEX 加载信息收集（dump_dexinfo）
 
 这是脱壳工作流的**第一步**：搞清楚目标进程到底加载了哪些 DEX、它们的内存指针是什么。后续的 `backsmali`、`dump_dexfile`、`dump_class` 都依赖这一步拿到的 `mCookie`。
 
-## 指令
+## 📡 指令
 
 ```bash
 adb shell am broadcast -a com.zjdroid.invoke \
@@ -10,7 +14,7 @@ adb shell am broadcast -a com.zjdroid.invoke \
   --es cmd '{"action":"dump_dexinfo"}'
 ```
 
-## 它解决什么问题
+## 🎯 它解决什么问题
 
 加固 App 的真实 DEX 不在文件里，只在内存里。要 dump 它，首先得回答两个问题：
 
@@ -19,11 +23,11 @@ adb shell am broadcast -a com.zjdroid.invoke \
 
 `dump_dexinfo` 就是来回答这两个问题的。
 
-## 实现原理
+## ⚙️ 实现原理
 
 核心类是 [`DexFileInfoCollecter`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/collecter/DexFileInfoCollecter.java)。它在模块启动时就 hook 了 Dalvik 加载 DEX 的 native 入口，被动记录每一次加载。
 
-### 1. Hook `openDexFileNative`
+### 1️⃣ Hook `openDexFileNative`
 
 Dalvik 加载一个 DEX 文件时，最终会调用：
 
@@ -54,7 +58,7 @@ hookhelper.hookMethod(openDexFileNativeMethod, new MethodHookCallBack() {
 
 这样，App 每加载一个 DEX（包括壳代码动态解密后加载的真实 DEX），ZjDroid 都会悄悄记下它的路径和 `mCookie`，存进 `dynLoadedDexInfo` 这个 Map。
 
-### 2. Hook `defineClassNative`（记录 ClassLoader）
+### 2️⃣ Hook `defineClassNative`（记录 ClassLoader）
 
 ```java
 dalvik.system.DexFile.defineClassNative(String name, ClassLoader loader, int mCookie)
@@ -62,7 +66,7 @@ dalvik.system.DexFile.defineClassNative(String name, ClassLoader loader, int mCo
 
 这个方法把类从 DEX 里定义出来。ZjDroid hook 它，是为了把 `mCookie` 和对应的 `ClassLoader` 关联起来——后续如果想用目标 App 的 ClassLoader 反射调用类，会用到。
 
-### 3. dumpDexFileInfo：合并"动态加载"与"静态加载"
+### 3️⃣ dumpDexFileInfo：合并"动态加载"与"静态加载"
 
 当收到 `dump_dexinfo` 指令时，`DumpDexInfoCommandHandler` 调用 `dumpDexFileInfo()`。这个方法合并两个来源：
 
@@ -106,7 +110,7 @@ flowchart TD
 ```
 :::
 
-## dump_dexinfo 数据来源合并图
+## 📊 dump_dexinfo 数据来源合并图
 
 `dump_dexinfo` 把两个来源合并成一张表，输出每个 DEX 的路径与 `mCookie`：
 
@@ -124,7 +128,7 @@ flowchart LR
 ```
 
 
-## 输出
+## 📤 输出
 
 执行后，logcat 会打印出所有 DEX 的路径与对应的 `mCookie`。例如：
 
@@ -135,7 +139,7 @@ the dexinfo = /data/data/.../encrypted.dex  mCookie=87654321   ← 可疑！壳�
 
 第二个就是壳运行时才解密加载出来的真实 DEX。**把它的路径记下来**，下一步就能用 `backsmali` 或 `dump_dexfile` 把它导出。
 
-## getCookie：按路径反查 mCookie
+## 🔑 getCookie：按路径反查 mCookie
 
 后续指令（如 `backsmali`）只传 `dexpath`，ZjDroid 需要根据路径找回 `mCookie`。`getCookie(dexPath)` 方法做这件事：
 
@@ -153,7 +157,7 @@ private int getCookie(String dexPath) {
 
 先查动态加载表，再回退到静态枚举，保证两种来源的 DEX 都能被定位。
 
-## 小结
+## 📌 小结
 
 | 要点 | 说明 |
 |------|------|

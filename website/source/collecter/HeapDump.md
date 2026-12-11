@@ -3,7 +3,7 @@ title: HeapDump
 order: 4
 ---
 
-# 🗑️ HeapDump
+# 🗂️ HeapDump
 
 > Dalvik Java 堆快照工具，封装 `android.os.Debug.dumpHprofData`，将目标进程的 Java 堆以 HPROF 格式写入文件，供 MAT 等工具离线分析。
 
@@ -46,17 +46,24 @@ public static void dumpHeap(String filename) {
 `Debug.dumpHprofData` 会暂停 GC，遍历 Dalvik/ART 堆中所有存活对象，以 [HPROF 格式](https://java.net/projects/hat/sources/show/trunk/src/java/com/sun/tools/hat/internal/parser/HprofReader.java) 写出。HPROF 是 Java 堆快照的标准二进制格式，可被 Eclipse MAT、Android Studio Profiler、jhat 等工具解析。
 :::
 
-::: warning 写入权限
-`filename` 必须是目标进程有写权限的路径，通常选用 `/sdcard/`（需 `WRITE_EXTERNAL_STORAGE`）或应用私有目录（如 `/data/data/<pkgname>/`）。
+::: warning 写入路径由 Handler 决定，用户不可指定
+`HeapDump.dumpHeap(filename)` 的 `filename` 参数由 [`DumpHeapCommandHandler`](/source/request/DumpHeapCommandHandler) 硬编码为 `ModuleContext.getAppContext().getFilesDir() + "/" + Process.myPid() + ".hprof"`，即目标 App 私有目录 `/data/data/<包名>/files/<PID>.hprof`。**`dump_heap` 指令没有 `path` 参数**，用户无法也无需指定输出路径。该目录目标进程天然有写权限，无需 sdcard 权限。
 :::
 
 ### 调用链追踪
 
-`HeapDump.dumpHeap` 在命令层由 `DumpHeapCommandHandler` 触发，命令格式为：
+`HeapDump.dumpHeap` 在命令层由 `DumpHeapCommandHandler` 触发，指令格式为：
+
+```bash
+adb shell am broadcast -a com.zjdroid.invoke \
+  --ei target <PID> \
+  --es cmd '{"action":"dump_heap"}'
+```
+
+产物路径（logcat 会输出）：
 
 ```
-adb shell am broadcast -a com.android.reverse.action \
-  --es cmd dumpHeap --es path /sdcard/target.hprof
+the heap data save to = /data/data/<包名>/files/<PID>.hprof
 ```
 
 ## 🔗 调用关系
@@ -64,9 +71,9 @@ adb shell am broadcast -a com.android.reverse.action \
 ```mermaid
 graph LR
     A["CommandBroadcastReceiver"] -->|"解析 Intent"| B["DumpHeapCommandHandler"]
-    B -->|"dumpHeap(path)"| C["HeapDump"]
+    B -->|"dumpHeap(getFilesDir+PID.hprof)"| C["HeapDump"]
     C -->|"dumpHprofData"| D["android.os.Debug"]
-    D -->|"写文件"| E["target.hprof"]
+    D -->|"写文件"| E["/data/data/包名/files/PID.hprof"]
     E -->|"离线分析"| F["Eclipse MAT / Android Studio"]
 ```
 

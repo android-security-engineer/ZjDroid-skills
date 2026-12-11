@@ -108,3 +108,4 @@ flowchart LR
 - [baksmali 反汇编器](/internals/baksmali/)
 - [ZjDroid DexFileBuilder](/source/smali/DexFileBuilder)
 - [脱壳流水线](/architecture/unpacking-pipeline)
+- [smali 汇编器端到端流程](./assembler-pipeline) — 词法→语法→树遍历→DexBuilder 四阶段流水线

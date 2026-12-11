@@ -1,8 +1,12 @@
-# 敏感 API 监控（api-monitor）
+---
+title: 👁️ 敏感 API 监控（api-monitor）
+---
+
+# 👁️ 敏感 API 监控（api-monitor）
 
 API 监控是 ZjDroid 唯一一个**不需要发指令**就生效的能力——模块一注入就自动开启。它会 hook 一大批敏感 API，把调用记录打到 logcat，让你看清 App 在运行时到底做了什么"敏感动作"。
 
-## 不需要指令
+## 🔄 不需要指令
 
 API 监控在 [`ReverseXposedModule`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/mod/ReverseXposedModule.java) 启动时就开启了：
 
@@ -16,7 +20,7 @@ ApiMonitorHookManager.getInstance().startMonitor();
 adb shell logcat -s zjdroid-apimonitor-<目标包名>
 ```
 
-## 它解决什么问题
+## 🎯 它解决什么问题
 
 静态分析能看出"代码里**可能**调用发短信"，但看不出"App 运行时**实际**有没有发、发给谁、内容是什么"。API 监控补上这个缺口：
 
@@ -26,9 +30,9 @@ adb shell logcat -s zjdroid-apimonitor-<目标包名>
 
 这些都是**恶意行为分析**和**隐私合规审计**的核心问题。
 
-## 实现原理
+## ⚙️ 实现原理
 
-### 1. 统一管理：ApiMonitorHookManager
+### 1️⃣ 统一管理：ApiMonitorHookManager
 
 [`ApiMonitorHookManager`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/apimonitor/ApiMonitorHookManager.java) 持有 17 个 Hook 实例，`startMonitor()` 一次性全部启动：
 
@@ -45,7 +49,7 @@ public void startMonitor() {
 
 17 个 Hook 分别覆盖一类敏感能力（完整清单见 [API 监控清单](../reference/api-hooks)）。
 
-### 2. 统一形态：ApiMonitorHook 抽象基类
+### 2️⃣ 统一形态：ApiMonitorHook 抽象基类
 
 每个 Hook 都继承 [`ApiMonitorHook`](https://github.com/android-security-engineer/ZjDroid-skills/blob/master/src/com/android/reverse/apimonitor/ApiMonitorHook.java)，只需实现 `startHook()`：
 
@@ -56,7 +60,7 @@ public abstract class ApiMonitorHook {
 }
 ```
 
-### 3. 统一回调：AbstractBahaviorHookCallBack
+### 3️⃣ 统一回调：AbstractBahaviorHookCallBack
 
 每个 Hook 内部都用 `AbstractBahaviorHookCallBack` 作为回调，它做了两件通用的事：
 
@@ -91,7 +95,7 @@ flowchart TD
 
 > **关于 Hook 数量的说明**：源码目录 `apimonitor/` 下有 20 个文件，但真正启用的 Hook 类是 **17 个**——其余 3 个为基础设施：`AbstractBahaviorHookCallBack`（通用回调基类）、`ApiMonitorHook`（Hook 抽象基类）、`ApiMonitorHookManager`（管理器）。这 17 类 Hook 覆盖：SmsManager、TelephonyManager、MediaRecorder、AccountManager、ActivityManager、AlarmManager、ConnectivityManager、ContentResolver、ContextImpl、PackageManager、Runtime、ActivityThread、AudioRecord、Camera、NetWork、NotificationManager、ProcessBuilder。
 
-## 一个完整示例：SmsManagerHook
+## 📟 一个完整示例：SmsManagerHook
 
 以短信监控为例，看一个 Hook 怎么写：
 
@@ -132,7 +136,7 @@ SMS Content:你好
 
 这样"App 偷发短信给 10086，内容是'你好'"就被完整记录下来了。
 
-## 另一个示例：NetWorkHook（含返回值监控）
+## 🌐 另一个示例：NetWorkHook（含返回值监控）
 
 网络 Hook 不仅记录请求，还在 `afterHookedMethod` 里记录**响应**：
 
@@ -159,16 +163,16 @@ hookhelper.hookMethod(executeRequest, new AbstractBahaviorHookCallBack() {
 
 这是少数同时监控"调用前参数"和"调用后返回值"的 Hook，能完整还原一次 HTTP 交互。
 
-## 监控了哪些 API
+## 📋 监控了哪些 API
 
 完整 17 类，详见 [API 监控清单](../reference/api-hooks)。覆盖：
 
 - 通信：短信、电话状态、网络请求
-- 隐私数据：通讯录、账号、定位、设备号
+- 隐私数据：通讯录、账号、本机号码
 - 多媒体：摄像头、录音、录像
-- 系统：进程创建、广播注册、通知、闹钟、包管理、Activity 启动
+- 系统：进程创建、广播注册、通知、闹钟、组件启停/静默装卸包、强制杀进程
 
-## 输出示例
+## 📤 输出示例
 
 正常使用 App 后，`zjdroid-apimonitor-<包名>` tag 下会持续滚动类似日志：
 
@@ -187,7 +191,7 @@ Command0 = /system/bin/su
 
 从这些日志就能勾勒出 App 的行为画像：读了手机号、联网上报、拍了照、还尝试提权（执行 su）。
 
-## 小结
+## 📌 小结
 
 | 要点 | 说明 |
 |------|------|
@@ -200,3 +204,5 @@ Command0 = /system/bin/su
 ---
 
 至此八大功能点讲完。接下来看 [命令参考](../reference/commands) 或 [API 监控清单](../reference/api-hooks)。
+
+想看如何从一堆日志还原出"App 偷发短信、偷联网、偷拍照"的完整行为画像，见 [API 监控实战画像](./api-monitor-case-study)。

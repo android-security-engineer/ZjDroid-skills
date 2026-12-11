@@ -35,7 +35,7 @@ ModuleContext 是整个 Xposed 模块的全局状态容器，具体承担以下�
 | `getInstance()` | `static ModuleContext` | 懒汉式单例获取 |
 | `initModuleContext(PackageMetaInfo)` | `void` | 模块初始化入口，完成 Application hook 布置 |
 | `getBaseClassLoader()` | `ClassLoader` | 返回目标应用的 ClassLoader |
-| `getLibPath()` | `String` | 返回目标应用 native 库目录 |
+| `getLibPath()` | `String` | 返回目标应用 native 库目录（**注：全代码库无调用方，死代码**） |
 | `getApiLevel()` | `int` | 返回 API 级别 |
 
 ## 🧠 关键实现
@@ -116,7 +116,8 @@ graph TD
     D -->|"registerReceiver"| E["CommandBroadcastReceiver"]
     B -->|"getBaseClassLoader()"| F["DexFileInfoCollecter"]
     B -->|"getApiLevel()"| G["DexFileInfoCollecter<br/>dumpDexFile"]
-    B -->|"getLibPath()"| H["NativeFunction<br/>loadLibrary"]
+    B -.->|"getLibPath() ❌ 无调用方"| H["（死代码方法）"]
+    B -->|"getAppContext().getFilesDir()"| I["各 CommandHandler<br/>产物路径拼接"]
 ```
 
 ## 📌 小结
@@ -124,4 +125,4 @@ graph TD
 ModuleContext 是 ZjDroid 的"神经中枢"：
 - 它在 Xposed 注入时被最先初始化，持有一切元信息。
 - 通过 hook Application.onCreate 完成 BroadcastReceiver 注册，使模块能够接收来自 `adb shell am broadcast` 的指令。
-- 其他采集器（`DexFileInfoCollecter`、`NativeHookCollecter` 等）均通过 `ModuleContext.getInstance()` 读取 ClassLoader 和 API 级别等上下文信息。
+- 其他采集器（`DexFileInfoCollecter`、`MemoryBackSmali` 等）均通过 `ModuleContext.getInstance()` 读取 ClassLoader 和 API 级别等上下文信息。各 `CommandHandler` 则通过 `getAppContext().getFilesDir()` 拼接产物路径。
